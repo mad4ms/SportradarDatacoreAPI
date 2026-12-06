@@ -140,6 +140,26 @@ class DataCoreAPI:
         if previous is not None:
             previous.get_httpx_client().close()
 
+    def authenticated_client(self) -> AuthenticatedClient:
+        """The generated client with a valid token, for endpoints without a helper.
+
+        Fetch it for each call rather than keeping it: a new token replaces it.
+        """
+        return self._ensure_client()
+
+    def reset_token(self) -> None:
+        """Forget the token, so the next request authenticates anew.
+
+        For a token DataCore rejects before its expiry (401/403): the caller
+        catches the error, calls this and retries. Retrying is left to the
+        caller, which may have to count every request against a rate limit.
+        """
+        with self._lock:
+            self._token = None
+            self._expires_at = 0.0
+            self.session.headers.pop("Authorization", None)
+            self._discard_client()
+
     def _ensure_token(self) -> None:
         with self._lock:
             if not self._token or time.time() >= self._expires_at:

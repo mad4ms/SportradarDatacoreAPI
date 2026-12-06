@@ -1,6 +1,6 @@
 [project]
 name = "sportradar-datacore-api"
-version = "0.3.1"
+version = "0.4.0"
 description = "A Python wrapper for accessing and processing Sportradar DataCore data."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -17,12 +17,9 @@ classifiers = [
 
 dependencies = [
     "httpx>=0.28.1",
-    "pydantic>=2.13.4",
-    "typing-extensions>=4.16.0",
-    "pandas>=3.0.5",
     "python-dotenv>=1.2.2",
-    "requests>=2.34.2",
     "attrs>=26.1.0",
+    "python-dateutil>=2.9.0",
 ]
 
 [project.optional-dependencies]
