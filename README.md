@@ -120,22 +120,45 @@ token is still valid, it just wasn't issued access to this resource.
 
 ### Advanced: Accessing Raw Client
 
-For endpoints not covered by high-level helpers, accessing the generated client directly is supported and encouraged. The generated client resides in `api.client`.
+For endpoints not covered by high-level helpers, call the generated client
+directly. `api.authenticated_client()` returns it with a valid token; fetch it
+for each call rather than keeping it, since a new token replaces it.
 
 ```python
 from datacore_client.api.competitions import competition_list
 from datacore_client.models import CompetitionListCompetitionsResponse
 
-# You can access the authenticated low-level client via `api.client`
 response = competition_list.sync_detailed(
-    client=api.client,
-    organization_id=api.org_id
+    client=api.authenticated_client(),
+    organization_id=api.org_id,
 )
 
 if response.status_code == 200:
     # Full type support for the response model
     data: CompetitionListCompetitionsResponse = response.parsed
     print(data.data[0].name_local)
+```
+
+All competitions of the organisation as plain JSON data: `api.list_competitions()`.
+
+### A Rejected Token
+
+DataCore can reject a token before its expiry (401 or 403). The error is an
+`UnexpectedResponseError` whose `status_code` says which. `api.reset_token()`
+forgets the token and the client that carries it, so the next call
+authenticates anew. The wrapper does not retry by itself: a caller that counts
+requests against a rate limit decides whether the retry is worth one.
+
+```python
+from sportradar_datacore_api.errors import UnexpectedResponseError
+
+try:
+    events = api.get_live_match_events(fixture_id)
+except UnexpectedResponseError as error:
+    if error.status_code not in (401, 403):
+        raise
+    api.reset_token()
+    events = api.get_live_match_events(fixture_id)
 ```
 
   ## Streaming API

@@ -14,7 +14,14 @@ class TransportError(APIError):
 
 
 class UnexpectedResponseError(APIError):
-    """Unexpected or malformed API responses."""
+    """Unexpected or malformed API responses.
+
+    ``status_code`` is the HTTP status when the answer was not 200, else None.
+    """
+
+    def __init__(self, message: str, *, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.status_code = status_code
 
 
 class NotFoundError(APIError):

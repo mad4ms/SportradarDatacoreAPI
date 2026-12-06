@@ -77,7 +77,8 @@ class HandballAPI(DataCoreAPI):
     def _ensure_ok(response: Any, context: str) -> None:
         if response.status_code != HTTP_OK:
             raise UnexpectedResponseError(
-                f"{context}: HTTP {response.status_code}: {response.content!r}"
+                f"{context}: HTTP {response.status_code}: {response.content!r}",
+                status_code=int(response.status_code),
             )
 
     @classmethod
@@ -106,6 +107,29 @@ class HandballAPI(DataCoreAPI):
     def _log_request(context: str, **details: Any) -> None:
         request_id = uuid.uuid4().hex
         logger.debug("%s request_id=%s details=%s", context, request_id, details)
+
+    def list_competitions(
+        self,
+        *,
+        limit: int = 200,
+        offset: int | None = None,
+    ) -> list[dict[str, Any]]:
+        """Every competition of the organisation, one page, as plain JSON data."""
+        self._log_request("competition_list", limit=limit, offset=offset)
+        resp = competition_list.sync_detailed(
+            client=self._ensure_client(),
+            organization_id=self._require_org_id(),
+            limit=limit,
+            hide_null=True,  # Avoid null UUID fields that break model parsing
+            offset=self._as_offset(offset),
+        )
+        self._ensure_ok(resp, "competition_list")
+        data = self._json_data_from_response(resp, "competition_list")
+        if data is None:
+            return []
+        if not isinstance(data, list):
+            raise UnexpectedResponseError("competition_list: unexpected data shape")
+        return data
 
     def get_competition_id_by_name(
         self,
